@@ -9,40 +9,63 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
-  {% from "icons.html" import icon %}
+  {% from "icons.html" import icon, nav_link %}
   {% set user = current_user() %}
   <a class="skip-link" href="#main">Skip to main content</a>
+
   {% if user %}
-    <header class="appbar">
-      <div class="appbar-inner">
-        <a class="brand" href="{{ url_for('dashboard.home') }}">
-          {{ icon('logo', 22) }}<span>Creative Approval</span>
-        </a>
-        <nav class="navlinks" aria-label="Main">
-          {% set here = request.path %}
-          <a href="{{ url_for('dashboard.home') }}"
-             {% if here == '/' %}aria-current="page"{% endif %}>Dashboard</a>
+    {% set here = request.path %}
+    <div class="shell">
+      {# The drawer toggle is a checkbox, so the sidebar opens on small
+         screens without a line of JavaScript. #}
+      <input type="checkbox" id="nav-toggle" class="nav-toggle visually-hidden">
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <a class="brand" href="{{ url_for('dashboard.home') }}">
+            {{ icon('logo', 22) }}<span>Creative Approval</span>
+          </a>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Main">
+          <p class="nav-group">Overview</p>
+          {{ nav_link(url_for('dashboard.home'), 'Dashboard', 'dashboard', here == '/') }}
+          {{ nav_link(url_for('search.results'), 'Search', 'search', here.startswith('/search')) }}
+
+          {% set mine = nav_campaigns() %}
+          {% if mine %}
+            <p class="nav-group">My campaigns</p>
+            {% for campaign in mine %}
+              {{ nav_link(url_for('campaigns.campaign_detail', campaign_id=campaign.id),
+                          campaign.name, 'campaigns',
+                          here == url_for('campaigns.campaign_detail', campaign_id=campaign.id)) }}
+            {% endfor %}
+          {% endif %}
+
           {% if user.role.code == 'manager' %}
-            <a href="{{ url_for('clients.index') }}"
-               {% if here.startswith('/clients') %}aria-current="page"{% endif %}>Clients</a>
-            <a href="{{ url_for('campaigns.brand_list') }}"
-               {% if here.startswith('/brands') %}aria-current="page"{% endif %}>Brands</a>
-            <a href="{{ url_for('manage.index', key='campaigns') }}"
-               {% if here.startswith('/campaigns') or here.startswith('/manage/campaigns') %}aria-current="page"{% endif %}>Campaigns</a>
-            <a href="{{ url_for('settings.index') }}"
-               {% if here.startswith('/settings') %}aria-current="page"{% endif %}>Settings</a>
+            <p class="nav-group">Records</p>
+            {{ nav_link(url_for('clients.index'), 'Clients', 'clients', here.startswith('/clients')) }}
+            {{ nav_link(url_for('campaigns.brand_list'), 'Brands', 'brands', here.startswith('/brands')) }}
+            {{ nav_link(url_for('manage.index', key='campaigns'), 'Campaigns', 'campaigns',
+                        here.startswith('/campaigns') or here.startswith('/manage/campaigns')) }}
+
+            <p class="nav-group">Settings</p>
+            {{ nav_link(url_for('settings.index'), 'All settings', 'settings',
+                        here == '/settings/' or here.startswith('/settings/teams')) }}
+            {{ nav_link(url_for('manage.index', key='users'), 'Users', 'users', here.startswith('/manage/users')) }}
+            {{ nav_link(url_for('manage.index', key='roles'), 'Roles', 'roles', here.startswith('/manage/roles')) }}
+            {{ nav_link(url_for('manage.index', key='teams'), 'Teams', 'teams', here.startswith('/manage/teams')) }}
+            {{ nav_link(url_for('manage.index', key='channels'), 'Channels', 'channels', here.startswith('/manage/channels')) }}
+            {{ nav_link(url_for('manage.index', key='creative_formats'), 'Formats', 'formats', here.startswith('/manage/creative_formats')) }}
+            {{ nav_link(url_for('manage.index', key='tags'), 'Tags', 'tags', here.startswith('/manage/tags')) }}
           {% endif %}
         </nav>
-        <form class="appbar-search" method="get" action="{{ url_for('search.results') }}" role="search">
-          <label class="visually-hidden" for="nav-search">Search records</label>
-          <input id="nav-search" type="search" name="q" placeholder="Search"
-                 value="{{ request.args.get('q', '') if request.endpoint == 'search.results' else '' }}">
-        </form>
-        <div class="appbar-end">
+
+        <div class="sidebar-foot">
           <span class="who">
             <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
             <span class="who-text">
-              <span>{{ user.name }}</span>
+              <span class="who-name">{{ user.name }}</span>
               <span class="who-role">{{ user.role.label }}</span>
             </span>
           </span>
@@ -51,20 +74,51 @@
             <button type="submit" class="secondary">{{ icon('exit', 16) }} Sign out</button>
           </form>
         </div>
-      </div>
-    </header>
-  {% endif %}
+      </aside>
 
-  <main id="main">
-    <div aria-live="polite">
-      {% for category, message in get_flashed_messages(with_categories=true) %}
-        <p class="flash {{ category }}" role="status">
-          {{ icon(('check' if category == 'success' else 'alert'), 18) }}
-          <span>{{ message }}</span>
-        </p>
-      {% endfor %}
+      <label for="nav-toggle" class="nav-scrim" aria-hidden="true"></label>
+
+      <div class="main-area">
+        <header class="topbar">
+          <label for="nav-toggle" class="icon-button nav-open" title="Menu">
+            {{ icon('menu', 20) }}<span class="visually-hidden">Open the menu</span>
+          </label>
+          <form class="topbar-search" method="get" action="{{ url_for('search.results') }}" role="search">
+            <label class="visually-hidden" for="nav-search">Search records</label>
+            {{ icon('search', 16) }}
+            <input id="nav-search" type="search" name="q" placeholder="Search clients, campaigns, creatives…"
+                   value="{{ request.args.get('q', '') if request.endpoint == 'search.results' else '' }}">
+          </form>
+          <span class="topbar-user">
+            <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+          </span>
+        </header>
+
+        <main id="main">
+          <div aria-live="polite">
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+              <p class="flash {{ category }}" role="status">
+                {{ icon(('check' if category == 'success' else 'alert'), 18) }}
+                <span>{{ message }}</span>
+              </p>
+            {% endfor %}
+          </div>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
     </div>
-    {% block content %}{% endblock %}
-  </main>
+  {% else %}
+    <main id="main">
+      <div aria-live="polite">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+          <p class="flash {{ category }}" role="status">
+            {{ icon(('check' if category == 'success' else 'alert'), 18) }}
+            <span>{{ message }}</span>
+          </p>
+        {% endfor %}
+      </div>
+      {% block guest_content %}{{ self.content() }}{% endblock %}
+    </main>
+  {% endif %}
 </body>
 </html>

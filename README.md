@@ -169,6 +169,21 @@ description into the create, edit and delete screens. Screens with their own
 business rules (uploads, review decisions, deliveries, and Brand, which is
 written out in long form in `portal/views/campaigns.py`) have dedicated views.
 
+## The admin layout
+
+Every signed-in screen sits in an admin shell: a fixed left sidebar with the
+navigation grouped into Overview, Records and Settings, and a slim top bar
+holding search. The current page is marked in the sidebar with `aria-current`,
+and the signed-in account and sign-out sit at its foot.
+
+Designers and client reviewers do not get the manager's Records and Settings
+groups; instead the sidebar lists their own campaigns, so their panel opens on
+the work they can actually touch.
+
+Below 960px the sidebar becomes a drawer: the hamburger in the top bar opens
+it over a scrim, and tapping the scrim closes it. It is driven by a checkbox
+and CSS alone, so it still works with no JavaScript.
+
 ## Dashboard, charts and search
 
 The dashboard leads with figures and three server-rendered charts, all drawn

@@ -100,6 +100,20 @@ def create_app(test_config=None):
     ):
         app.register_blueprint(blueprint)
 
+    def nav_campaigns(limit=6):
+        """The campaigns a designer or reviewer can open, for the sidebar.
+
+        Managers already have the full Campaigns screen, so theirs stays
+        out of the list.
+        """
+        from . import analytics
+        from .access import is_manager
+
+        user = current_user()
+        if user is None or is_manager(user):
+            return []
+        return analytics.visible_campaigns(user)[:limit]
+
     def rows_of(records, *keys):
         """Template filter: turn dicts into table rows for a chart's data view."""
         return [[record[key] for key in keys] for record in records]
@@ -115,6 +129,7 @@ def create_app(test_config=None):
         creative_status=creative_status,
         badge_class=badge_class,
         initials=initials,
+        nav_campaigns=nav_campaigns,
     )
     app.cli.add_command(seed_starter)
     app.cli.add_command(seed_demo)
